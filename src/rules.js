@@ -1,4 +1,4 @@
-const LEVELS = Object.freeze({ standard: 72, urgent: 24 });
+const LEVELS = Object.freeze({ standard: 72, urgent: 24, express: 1 });
 
 function calcReadyHours(level) {
   if (typeof level !== 'string' || !Object.hasOwn(LEVELS, level)) {
