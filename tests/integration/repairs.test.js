@@ -12,7 +12,7 @@ test('проверяет ответ / и реальное соединение �
 });
 
 test('создаёт, читает, перечисляет и удаляет заявки с реальной БД', async () => {
-  const values = [['standard', 72], ['urgent', 24]];
+  const values = [['standard', 72], ['urgent', 24], ['express', 1]];
   const created = [];
   try {
     for (const [urgency, hours] of values) {
@@ -27,7 +27,7 @@ test('создаёт, читает, перечисляет и удаляет з�
     const list = await request(app).get('/api/shoe-repairs').expect(200);
     expect(list.body.map((row) => row.id)).toEqual(expect.arrayContaining(created));
     const metrics = await request(app).get('/metrics').expect(200);
-    expect(metrics.text).toMatch(/shoe_repairs_created_total\{urgency="standard"\}\s+1/);
+    expect(metrics.text).toMatch(/shoe_repairs_created_total\{urgency="express"\}\s+1/);
     expect(metrics.text).toMatch(/http_request_duration_seconds_bucket/);
   } finally {
     for (const id of created) await request(app).delete('/api/shoe-repairs/' + id).expect(204);
