@@ -1,0 +1,22 @@
+groups:
+  - name: shoes
+    rules:
+      - alert: AppDown
+        expr: up{job="app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Каблучок: сервис недоступен больше 1 минуты"
+      - alert: HTTPErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="app",status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="app"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Доля ошибок 5xx выше 5% уже 5 минут"

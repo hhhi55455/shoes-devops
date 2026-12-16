@@ -1,0 +1,104 @@
+---
+- name: Развернуть «Каблучок» из GHCR
+  hosts: local
+  gather_facts: true
+  vars_files:
+    - secrets.yml
+  vars:
+    app_dir: /opt/shoes
+    app_image: "ghcr.io/{{ ghcr_user }}/shoes-devops:latest"
+    install_docker_if_missing: false
+  tasks:
+    - name: Проверить формат переменных зашифрованного файла
+      ansible.builtin.assert:
+        that:
+          - ghcr_user is match('^[a-z0-9][a-z0-9-]+$')
+          - db_password is match('^[A-Za-z0-9_-]{20,}$')
+          - grafana_password is match('^[A-Za-z0-9_-]{20,}$')
+        fail_msg: "Укажите имя GHCR строчными буквами и два парольных значения длиной от 20 символов."
+      no_log: true
+
+    - name: Проверить доступность Docker Compose
+      ansible.builtin.command: docker compose version
+      register: compose_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: При включённой опции установить Docker на Ubuntu
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - compose_check.rc | default(1) != 0
+        - install_docker_if_missing | bool
+        - ansible_facts.distribution == 'Ubuntu'
+
+    - name: Проверить Docker Compose перед развёртыванием
+      ansible.builtin.command: docker compose version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Определить, существует ли каталог перед проверкой
+      ansible.builtin.stat:
+        path: "{{ app_dir }}"
+      register: current_directory
+
+    - name: Создать каталог проекта
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_facts.user_id }}"
+        mode: "0755"
+      become: true
+
+    - name: Скопировать файл стенда и конфиги мониторинга
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "0644"
+        directory_mode: "0755"
+      loop:
+        - { src: "../deploy/compose.yaml", dest: "{{ app_dir }}/compose.yaml" }
+        - { src: "../monitoring/", dest: "{{ app_dir }}/monitoring/" }
+      when: not ansible_check_mode or current_directory.stat.exists
+
+    - name: Записать секреты только для владельца
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      diff: false
+      no_log: true
+      when: not ansible_check_mode or current_directory.stat.exists
+
+    - name: Скачать образ приложения из GHCR
+      ansible.builtin.command:
+        argv: [docker, compose, pull, app]
+        chdir: "{{ app_dir }}"
+      register: compose_pull
+      changed_when: "'Downloaded' in compose_pull.stdout or 'Downloaded' in compose_pull.stderr"
+      when: not ansible_check_mode
+
+    - name: Запустить или обновить стенд
+      ansible.builtin.command:
+        argv: [docker, compose, up, -d, --no-build]
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      changed_when: compose_up.stderr is search('Created|Recreated|Started|Pull complete')
+      when: not ansible_check_mode
+
+    - name: Дождаться ответа healthcheck
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/health
+        status_code: 200
+      register: health
+      until: health.status == 200
+      retries: 20
+      delay: 3
+      changed_when: false
+      when: not ansible_check_mode

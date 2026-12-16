@@ -1,0 +1,7 @@
+ansible [core 2.18.20]
+@all:
+  |--@ungrouped:
+  |--@local:
+  |  |--localhost
+
+playbook: /tmp/shoes-ansible-check.KIvX0O/ansible/deploy.yml

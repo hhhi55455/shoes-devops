@@ -1,0 +1,39 @@
+== Реальный PostgreSQL ==
+postgres (PostgreSQL) 16.16
+== Интеграционные тесты Джест + PostgreSQL ==
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> shoes-devops@1.0.0 test:integration
+> jest tests/integration --runInBand
+
+  console.log
+    {"time":"2026-12-16T19:50:47.865Z","level":"info","msg":"запись создана","id":1,"urgency":"standard"}
+
+      at log (src/log.js:2:11)
+
+  console.log
+    {"time":"2026-12-16T19:50:48.030Z","level":"info","msg":"запись создана","id":2,"urgency":"urgent"}
+
+      at log (src/log.js:2:11)
+
+  console.log
+    {"time":"2026-12-16T19:50:48.245Z","level":"info","msg":"запись создана","id":3,"urgency":"express"}
+
+      at log (src/log.js:2:11)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        4.699 s
+Ran all test suites matching tests/integration.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+== HTTP-проверка через фактически запущенный npm start entrypoint ==
+{"status":"ok","db":"up"}
+{"id":4,"client":"Тестовый клиент","item":"Замена набоек","pairs":2,"urgency":"express","ready_hours":1,"created_at":"2026-12-16T19:50:50.483Z"}
+http_requests_total{method="GET",route="/health",status="200"} 2
+http_requests_total{method="POST",route="/api/shoe-repairs",status="201"} 1
+shoe_repairs_created_total{urgency="express"} 1

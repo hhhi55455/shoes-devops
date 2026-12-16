@@ -1,0 +1,38 @@
+КТ №4 «Каблучок»: локальные проверки Docker/Compose и мониторинга
+Дата проверки: 16.12.2026
+
+1. Docker Compose v2.40.3 (отдельный официальный CLI):
+   DB_PASSWORD=<временное значение> GRAFANA_PASSWORD=<временное значение> DOCKERHUB_USER=student docker-compose config --quiet
+   Код возврата 0. В config --format json подтверждены пять сервисов,
+   три постоянных тома, ожидание здоровой БД, readiness app и имя образа.
+   Для deploy/compose.yaml при APP_IMAGE=ghcr.io/example/shoes-devops:sha-validation
+   конфигурация валидна: поле build отсутствует, APP_IMAGE подставлен,
+   healthcheck приложения сохранён. Это фиктивное имя для проверки YAML,
+   не опубликованный образ.
+
+2. Prometheus promtool 3.5.3:
+   check config (в копии конфигурации заменён только контейнерный путь
+   /etc/prometheus/alerts.yml на фактический локальный путь): SUCCESS.
+   check rules monitoring/alerts.yml: SUCCESS, 2 правила.
+   Временный файл правил с четырьмя PromQL-выражениями из dashboard JSON:
+   promtool check rules: SUCCESS, 4 выражения.
+   cd monitoring && promtool test rules alerts.test.yml: SUCCESS.
+   AppDown: до 1 минуты не срабатывает, в течение следующего интервала
+   срабатывает, после восстановления цели исчезает. HTTPErrorRate:
+   срабатывает при 10% ошибок после выдержки; не срабатывает при 1%.
+
+3. Правила provisioning Grafana и dashboard JSON разобраны как YAML/JSON.
+   Проверены общий UID prometheus, путь каталога, 4 панели и выражения.
+   Проверка Grafana не означает, что графики уже открывались в браузере.
+
+4. scripts/check.sh: bash -n успешно. Два реальных запуска через HTTP
+   на loopback с тестовой заглушкой, код выхода:
+   штатный ответ: OK=6, FAIL=0, exit 0;
+   модель отказа БД: OK=5, FAIL=1, exit 1.
+   Заглушка проверяет обработку ответов скриптом, а не запуск контейнеров.
+
+5. Docker Hub Registry: HEAD манифеста каждого из тегов node:20-alpine,
+   postgres:16-alpine, prom/prometheus:v3.5.3, prom/node-exporter:v1.9.1
+   и grafana/grafana:13.1.0 вернул HTTP 200 (наличие тегов проверено).
+   Сборка образа, реальный Docker Compose, контроли тома, Docker Hub
+   push/pull и скриншоты стенда не выполнялись: Docker Engine отсутствует.
